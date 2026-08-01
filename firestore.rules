@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users collection
+    match /users/{userId} {
+      // A user can read and write their OWN document only
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'email', 'isPremium', 'trxId', 'paymentStatus', 'expiryDate',
+          'currentPlan', 'activeSessionId', 'plan', 'amountPaid', 'planStartDate'
+        ]);
+      
+      // Admin can read ALL users but can only update specific fields
+      allow read: if request.auth != null 
+        && request.auth.token.email == getAdminEmail();
+      allow update: if request.auth != null 
+        && request.auth.token.email == getAdminEmail()
+        && request.resource.data.keys().hasOnly([
+          'isPremium', 'expiryDate', 'paymentStatus', 'currentPlan', 'planStartDate'
+        ]);
+    }
+  }
+}
+
+// Helper function - replace with your actual admin email
+function getAdminEmail() {
+  return "draamir308@gmail.com";
+}
